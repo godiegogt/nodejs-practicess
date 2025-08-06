@@ -1,0 +1,97 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  name      String
+  role      Role     @default(USER)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  inventories Inventory[]
+
+  @@map("users")
+}
+
+model Inventory {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  location    String
+  status      InventoryStatus @default(ACTIVE)
+  userId      String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relación con Usuario (maestro)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  // Relación con Artículos (esclavos)
+  articles Article[]
+
+  @@map("inventories")
+}
+
+model Article {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  sku         String   @unique
+  barcode     String?  @unique
+  category    String
+  brand       String?
+  model       String?
+  unit        String   @default("PIEZA")
+  price       Decimal  @db.Decimal(10, 2)
+  cost        Decimal  @db.Decimal(10, 2)
+  stock       Int      @default(0)
+  minStock    Int      @default(0)
+  maxStock    Int?
+  weight      Decimal? @db.Decimal(8, 3)
+  dimensions  String?  // "LxWxH en cm"
+  color       String?
+  material    String?
+  supplier    String?
+  supplierCode String?
+  notes       String?
+  status      ArticleStatus @default(ACTIVE)
+  inventoryId String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relación con Inventario (maestro)
+  inventory Inventory @relation(fields: [inventoryId], references: [id], onDelete: Cascade)
+
+  @@map("articles")
+}
+
+enum Role {
+  ADMIN
+  USER
+  MANAGER
+}
+
+enum InventoryStatus {
+  ACTIVE
+  INACTIVE
+  MAINTENANCE
+  ARCHIVED
+}
+
+enum ArticleStatus {
+  ACTIVE
+  INACTIVE
+  DISCONTINUED
+  OUT_OF_STOCK
+} 
